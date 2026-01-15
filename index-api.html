@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elevator Visualization - Level 9 (API Backend)</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Elevator Simulation (Level 9 - API Backend)</h1>
+        
+        <div class="api-status">
+            <div class="status-indicator" id="apiStatus">
+                <span class="status-dot"></span>
+                <span id="statusText">Connecting to backend...</span>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <h3>Add Person</h3>
+                <input type="text" id="personName" placeholder="Name" value="Person">
+                <input type="number" id="currentFloor" placeholder="Current Floor" min="0" max="10" value="0">
+                <input type="number" id="dropOffFloor" placeholder="Drop-off Floor" min="0" max="10" value="5">
+                <button id="addPerson">Add Request</button>
+            </div>
+            
+            <div class="control-group">
+                <h3>Elevator Control</h3>
+                <button id="startFCFS" class="primary">Start FCFS</button>
+                <button id="startOptimized" class="primary">Start Optimized</button>
+                <button id="reset" class="secondary">Reset</button>
+            </div>
+            
+            <div class="stats">
+                <h3>Statistics</h3>
+                <div class="stat-item">
+                    <span>Current Floor:</span>
+                    <span id="statCurrentFloor">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Floors Traversed:</span>
+                    <span id="statFloorsTraversed">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Total Stops:</span>
+                    <span id="statStops">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Requests Pending:</span>
+                    <span id="statRequests">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Current Riders:</span>
+                    <span id="statRiders">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="visualization">
+            <div class="building">
+                <div class="floors" id="floors">
+                    <!-- Floors will be generated dynamically -->
+                </div>
+                
+                <div class="elevator-shaft">
+                    <div class="elevator" id="elevator">
+                        <div class="elevator-display">
+                            <div class="floor-indicator" id="floorIndicator">0</div>
+                            <div class="riders-container" id="ridersInElevator"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="requests-panel">
+                <h3>Pending Requests</h3>
+                <div id="requestsList"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module" src="visualization-api.js"></script>
+</body>
+</html>
