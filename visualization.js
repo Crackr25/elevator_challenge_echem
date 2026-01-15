@@ -40,11 +40,9 @@ class ElevatorVisualization {
             floorsContainer.appendChild(floor);
         }
     }
-    
-    setupEventListeners() {
+      setupEventListeners() {
         document.getElementById('addPerson').addEventListener('click', () => this.addPerson());
         document.getElementById('startFCFS').addEventListener('click', () => this.startElevator(false));
-        document.getElementById('startOptimized').addEventListener('click', () => this.startElevator(true));
         document.getElementById('reset').addEventListener('click', () => this.reset());
     }
     
@@ -109,72 +107,34 @@ class ElevatorVisualization {
         this.isRunning = false;
         this.disableControls(false);
     }
-    
-    async runFCFSElevator() {
+      async runFCFSElevator() {
         const requests = [...this.elevator.requests];
         
         for (const request of requests) {
             await this.goToFloor(request);
         }
+        
+        // Check if elevator should return to lobby after all requests are done
+        if (this.elevator.checkReturnToLoby()) {
+            await this.returnToLobbyVisual();
+        }
     }
-    
-    async runOptimizedElevator() {
+      async runOptimizedElevator() {
         if (this.elevator.requests.length === 0) return;
         
+        // Sort requests by pickup floor
         this.elevator.requests.sort((a, b) => a.currentFloor - b.currentFloor);
         
-        const lowestRequest = this.elevator.requests[0].currentFloor;
-        const highestRequest = this.elevator.requests[this.elevator.requests.length - 1].currentFloor;
+        const lowestPickup = this.elevator.requests[0].currentFloor;
+        const highestPickup = this.elevator.requests[this.elevator.requests.length - 1].currentFloor;
         
-        const distanceToLowest = Math.abs(this.elevator.currentFloor - lowestRequest);
-        const distanceToHighest = Math.abs(this.elevator.currentFloor - highestRequest);
+        const distanceToLowest = Math.abs(this.elevator.currentFloor - lowestPickup);
+        const distanceToHighest = Math.abs(this.elevator.currentFloor - highestPickup);
         
         if (distanceToLowest <= distanceToHighest) {
-            await this.sweepOptimizedVisual(lowestRequest, highestRequest, 'up');
+            await this.sweepOptimizedPickupAll(lowestPickup, highestPickup, 'up');
         } else {
-            await this.sweepOptimizedVisual(highestRequest, lowestRequest, 'down');
-        }
-    }
-    
-    async sweepOptimizedVisual(targetFloor, finalFloor, direction) {
-        while (this.elevator.currentFloor !== targetFloor) {
-            if (targetFloor > this.elevator.currentFloor) {
-                await this.moveUpVisual();
-            } else {
-                await this.moveDownVisual();
-            }
-        }
-        
-        while (this.elevator.currentFloor !== finalFloor || this.elevator.riders.length > 0) {
-            if (direction === 'up') {
-                const maxNeeded = this.getMaxFloorNeeded();
-                if (this.elevator.currentFloor < maxNeeded) {
-                    await this.moveUpVisual();
-                } else if (this.elevator.riders.length > 0) {
-                    const maxRider = Math.max(...this.elevator.riders.map(r => r.dropOffFloor));
-                    if (this.elevator.currentFloor < maxRider) {
-                        await this.moveUpVisual();
-                    } else {
-                        break;
-                    }
-                } else {
-                    break;
-                }
-            } else {
-                const minNeeded = this.getMinFloorNeeded();
-                if (this.elevator.currentFloor > minNeeded) {
-                    await this.moveDownVisual();
-                } else if (this.elevator.riders.length > 0) {
-                    const minRider = Math.min(...this.elevator.riders.map(r => r.dropOffFloor));
-                    if (this.elevator.currentFloor > minRider) {
-                        await this.moveDownVisual();
-                    } else {
-                        break;
-                    }
-                } else {
-                    break;
-                }
-            }
+            await this.sweepOptimizedPickupAll(highestPickup, lowestPickup, 'down');
         }
         
         if (this.elevator.checkReturnToLoby()) {
@@ -182,7 +142,56 @@ class ElevatorVisualization {
         }
     }
     
+    async sweepOptimizedPickupAll(startFloor, endFloor, direction) {
+        // Phase 1: Pick up everyone by sweeping in one direction
+        while (this.elevator.requests.length > 0) {
+            if (direction === 'up') {
+                const maxPickup = Math.max(...this.elevator.requests.map(r => r.currentFloor));
+                if (this.elevator.currentFloor < maxPickup) {
+                    await this.moveUpVisual();
+                } else {
+                    break; // All pickups done
+                }
+            } else {
+                const minPickup = Math.min(...this.elevator.requests.map(r => r.currentFloor));
+                if (this.elevator.currentFloor > minPickup) {
+                    await this.moveDownVisual();
+                } else {
+                    break; // All pickups done
+                }
+            }
+        }
+        
+        // Phase 2: Drop off everyone efficiently
+        while (this.elevator.riders.length > 0) {
+            const maxDropOff = Math.max(...this.elevator.riders.map(r => r.dropOffFloor));
+            const minDropOff = Math.min(...this.elevator.riders.map(r => r.dropOffFloor));
+            
+            // Determine which direction to go based on current position
+            if (this.elevator.currentFloor < minDropOff) {
+                await this.moveUpVisual();
+            } else if (this.elevator.currentFloor > maxDropOff) {
+                await this.moveDownVisual();
+            } else {
+                // We're in the middle - continue in optimal direction
+                if (direction === 'up' && this.elevator.currentFloor < maxDropOff) {
+                    await this.moveUpVisual();
+                } else if (direction === 'down' && this.elevator.currentFloor > minDropOff) {
+                    await this.moveDownVisual();
+                } else if (this.elevator.currentFloor < maxDropOff) {
+                    direction = 'up';
+                    await this.moveUpVisual();
+                } else if (this.elevator.currentFloor > minDropOff) {
+                    direction = 'down';
+                    await this.moveDownVisual();
+                } else {
+                    break;
+                }            }
+        }
+    }
+    
     async goToFloor(person) {
+        // Move to pickup floor
         while (this.elevator.currentFloor !== person.currentFloor) {
             if (person.currentFloor > this.elevator.currentFloor) {
                 await this.moveUpVisual();
@@ -191,23 +200,13 @@ class ElevatorVisualization {
             }
         }
         
-        while (this.elevator.currentFloor !== person.dropOffFloor || this.elevator.riders.length > 0) {
-            if (this.elevator.riders.length > 0) {
-                const rider = this.elevator.riders[0];
-                if (rider.dropOffFloor > this.elevator.currentFloor) {
-                    await this.moveUpVisual();
-                } else if (rider.dropOffFloor < this.elevator.currentFloor) {
-                    await this.moveDownVisual();
-                } else {
-                    break;
-                }
+        // Move to drop-off floor
+        while (this.elevator.currentFloor !== person.dropOffFloor) {
+            if (person.dropOffFloor > this.elevator.currentFloor) {
+                await this.moveUpVisual();
             } else {
-                break;
+                await this.moveDownVisual();
             }
-        }
-        
-        if (this.elevator.checkReturnToLoby()) {
-            await this.returnToLobbyVisual();
         }
     }
     
@@ -344,11 +343,9 @@ class ElevatorVisualization {
             requestsList.appendChild(requestItem);
         });
     }
-    
-    disableControls(disabled) {
+      disableControls(disabled) {
         document.getElementById('addPerson').disabled = disabled;
         document.getElementById('startFCFS').disabled = disabled;
-        document.getElementById('startOptimized').disabled = disabled;
     }
     
     reset() {
@@ -364,38 +361,7 @@ class ElevatorVisualization {
         document.getElementById('floorIndicator').textContent = '0';
         
         this.updateStats();
-        this.updateRequestsList();
-        this.updateRidersDisplay();
-    }
-    
-    getMaxFloorNeeded() {
-        let maxFloor = this.elevator.currentFloor;
-        
-        this.elevator.requests.forEach(request => {
-            if (request.currentFloor > maxFloor) maxFloor = request.currentFloor;
-            if (request.dropOffFloor > maxFloor) maxFloor = request.dropOffFloor;
-        });
-        
-        this.elevator.riders.forEach(rider => {
-            if (rider.dropOffFloor > maxFloor) maxFloor = rider.dropOffFloor;
-        });
-        
-        return maxFloor;
-    }
-    
-    getMinFloorNeeded() {
-        let minFloor = this.elevator.currentFloor;
-        
-        this.elevator.requests.forEach(request => {
-            if (request.currentFloor < minFloor) minFloor = request.currentFloor;
-            if (request.dropOffFloor < minFloor) minFloor = request.dropOffFloor;
-        });
-        
-        this.elevator.riders.forEach(rider => {
-            if (rider.dropOffFloor < minFloor) minFloor = rider.dropOffFloor;
-        });
-        
-        return minFloor;
+        this.updateRequestsList();        this.updateRidersDisplay();
     }
     
     sleep(ms) {

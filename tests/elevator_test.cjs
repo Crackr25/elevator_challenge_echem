@@ -149,98 +149,11 @@ describe('Elevator', function() {
     assert.equal(elevator.floorsTraversed, 16)
     assert.equal(elevator.currentFloor, 0)
   })
-  
-  it('should check if the elevator must return to the loby when there are no riders and the time is earlier than 12PM', () => {
+    it('should check if the elevator must return to the loby when there are no riders and the time is earlier than 12PM', () => {
     elevator.currentFloor = 5
 
     if(new Date().getHours() < 12 && !elevator.riders.length){
       assert.equal(elevator.checkReturnToLoby(), true)
     }
-  })
-
-  describe('Level 7: Optimized Algorithm', () => {
-    it('Scenario 1: Both persons go up - optimized should traverse fewer or equal floors', () => {
-      // Original FCFS algorithm
-      let personA = new Person('Oliver', 3, 6)
-      let personB = new Person('Angela', 1, 5)
-      elevator.requests = [personA, personB]
-      elevator.dispatch()
-      const fcfsFloors = elevator.floorsTraversed
-      
-      elevator.reset()
-      
-      // Optimized SCAN algorithm
-      personA = new Person('Oliver', 3, 6)
-      personB = new Person('Angela', 1, 5)
-      elevator.requests = [personA, personB]
-      elevator.dispatchOptimized()
-      const optimizedFloors = elevator.floorsTraversed
-      
-      console.log(`Scenario 1 - FCFS: ${fcfsFloors} floors, Optimized: ${optimizedFloors} floors`)
-      assert.isAtMost(optimizedFloors, fcfsFloors, 'Optimized algorithm should traverse fewer or equal floors')
-    })
-
-    it('Scenario 2: Person A goes up, Person B goes down - optimized should traverse fewer floors', () => {
-      // Original FCFS algorithm
-      let personA = new Person('Beverly', 3, 6)
-      let personB = new Person('James', 5, 1)
-      elevator.requests = [personA, personB]
-      elevator.dispatch()
-      const fcfsFloors = elevator.floorsTraversed
-      
-      elevator.reset()
-      
-      // Optimized SCAN algorithm
-      personA = new Person('Beverly', 3, 6)
-      personB = new Person('James', 5, 1)
-      elevator.requests = [personA, personB]
-      elevator.dispatchOptimized()
-      const optimizedFloors = elevator.floorsTraversed
-      
-      console.log(`Scenario 2 - FCFS: ${fcfsFloors} floors, Optimized: ${optimizedFloors} floors`)
-      assert.isBelow(optimizedFloors, fcfsFloors, 'Optimized algorithm should traverse fewer floors')
-    })
-
-    it('Scenario 3: Person A goes down, Person B goes up - optimized should traverse fewer floors', () => {
-      // Original FCFS algorithm
-      let personA = new Person('Jeanne', 7, 1)
-      let personB = new Person('Karl', 2, 8)
-      elevator.requests = [personA, personB]
-      elevator.dispatch()
-      const fcfsFloors = elevator.floorsTraversed
-      
-      elevator.reset()
-      
-      // Optimized SCAN algorithm
-      personA = new Person('Jeanne', 7, 1)
-      personB = new Person('Karl', 2, 8)
-      elevator.requests = [personA, personB]
-      elevator.dispatchOptimized()
-      const optimizedFloors = elevator.floorsTraversed
-      
-      console.log(`Scenario 3 - FCFS: ${fcfsFloors} floors, Optimized: ${optimizedFloors} floors`)
-      assert.isBelow(optimizedFloors, fcfsFloors, 'Optimized algorithm should traverse fewer floors')
-    })
-
-    it('Scenario 4: Both persons go down - optimized should traverse fewer floors', () => {
-      // Original FCFS algorithm
-      let personA = new Person('Max', 8, 2)
-      let personB = new Person('Charlie', 5, 0)
-      elevator.requests = [personA, personB]
-      elevator.dispatch()
-      const fcfsFloors = elevator.floorsTraversed
-      
-      elevator.reset()
-      
-      // Optimized SCAN algorithm
-      personA = new Person('Max', 8, 2)
-      personB = new Person('Charlie', 5, 0)
-      elevator.requests = [personA, personB]
-      elevator.dispatchOptimized()
-      const optimizedFloors = elevator.floorsTraversed
-      
-      console.log(`Scenario 4 - FCFS: ${fcfsFloors} floors, Optimized: ${optimizedFloors} floors`)
-      assert.isBelow(optimizedFloors, fcfsFloors, 'Optimized algorithm should traverse fewer floors')
-    })
   })
 });

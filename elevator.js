@@ -14,66 +14,75 @@ export default class Elevator {
       }
     });
   }
-
   dispatchOptimized() {
-    // SCAN algorithm: process requests in one sweep to minimize backtracking
+    // SCAN algorithm: Pick up everyone in one direction, then service all drop-offs
     if (this.requests.length === 0) return;
 
+    // Sort requests by pickup floor
     this.requests.sort((a, b) => a.currentFloor - b.currentFloor);
 
-    const lowestRequest = this.requests[0].currentFloor;
-    const highestRequest = this.requests[this.requests.length - 1].currentFloor;
+    const lowestPickup = this.requests[0].currentFloor;
+    const highestPickup = this.requests[this.requests.length - 1].currentFloor;
 
-    const distanceToLowest = Math.abs(this.currentFloor - lowestRequest);
-    const distanceToHighest = Math.abs(this.currentFloor - highestRequest);
+    // Determine best direction to start
+    const distanceToLowest = Math.abs(this.currentFloor - lowestPickup);
+    const distanceToHighest = Math.abs(this.currentFloor - highestPickup);
 
     if (distanceToLowest <= distanceToHighest) {
-      this.sweepOptimized(lowestRequest, highestRequest, "up");
+      // Start by going up - pick up everyone from lowest to highest
+      this.sweepOptimizedPickupAll(lowestPickup, highestPickup, "up");
     } else {
-      this.sweepOptimized(highestRequest, lowestRequest, "down");
+      // Start by going down - pick up everyone from highest to lowest
+      this.sweepOptimizedPickupAll(highestPickup, lowestPickup, "down");
     }
 
     this.checkReturnToLoby() && this.returnToLoby();
-  }
-
-  sweepOptimized(targetFloor, finalFloor, direction) {
-    while (this.currentFloor !== targetFloor) {
-      if (targetFloor > this.currentFloor) {
-        this.moveUp();
+  }  sweepOptimizedPickupAll(startFloor, endFloor, direction) {
+    // Phase 1: Pick up everyone by sweeping from startFloor to endFloor
+    while (this.requests.length > 0) {
+      if (direction === "up") {
+        const maxPickup = Math.max(...this.requests.map(r => r.currentFloor));
+        if (this.currentFloor < maxPickup) {
+          this.moveUp();
+        } else {
+          break; // All pickups done
+        }
       } else {
-        this.moveDown();
+        const minPickup = Math.min(...this.requests.map(r => r.currentFloor));
+        if (this.currentFloor > minPickup) {
+          this.moveDown();
+        } else {
+          break; // All pickups done
+        }
       }
     }
 
-    while (this.currentFloor !== finalFloor || this.riders.length > 0) {
-      if (direction === "up") {
-        const maxNeeded = this.getMaxFloorNeeded();
-        if (this.currentFloor < maxNeeded) {
-          this.moveUp();
-        } else if (this.riders.length > 0) {
-          const maxRider = Math.max(...this.riders.map((r) => r.dropOffFloor));
-          if (this.currentFloor < maxRider) {
-            this.moveUp();
-          } else {
-            break;
-          }
-        } else {
-          break;
-        }
+    // Phase 2: Drop off everyone efficiently
+    while (this.riders.length > 0) {
+      const maxDropOff = Math.max(...this.riders.map(r => r.dropOffFloor));
+      const minDropOff = Math.min(...this.riders.map(r => r.dropOffFloor));
+
+      // Determine which direction to go based on current position
+      if (this.currentFloor < minDropOff) {
+        this.moveUp();
+      } else if (this.currentFloor > maxDropOff) {
+        this.moveDown();
       } else {
-        const minNeeded = this.getMinFloorNeeded();
-        if (this.currentFloor > minNeeded) {
+        // We're in the middle - continue in the current direction first
+        if (direction === "up" && this.currentFloor < maxDropOff) {
+          this.moveUp();
+        } else if (direction === "down" && this.currentFloor > minDropOff) {
           this.moveDown();
-        } else if (this.riders.length > 0) {
-          const minRider = Math.min(...this.riders.map((r) => r.dropOffFloor));
-          if (this.currentFloor > minRider) {
-            this.moveDown();
-          } else {
-            break;
-          }
+        } else if (this.currentFloor < maxDropOff) {
+          // Switch direction
+          direction = "up";
+          this.moveUp();
+        } else if (this.currentFloor > minDropOff) {
+          // Switch direction
+          direction = "down";
+          this.moveDown();
         } else {
-          break;
-        }
+          break;        }
       }
     }
   }
